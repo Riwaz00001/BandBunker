@@ -6,6 +6,7 @@ import '../clients/musician_client.dart';
 import '../helpers/alert_helper.dart';
 import '../models/musician_models.dart';
 import '../services/token_storage.dart';
+import '../widgets/post_card.dart';
 import 'login_page.dart';
 
 class ProfileData {
@@ -32,10 +33,14 @@ class _MyProfileViewState extends State<MyProfileView> {
   Profile? _profile;
   bool _loading = true;
 
+  final List<Post> _myPosts = [];
+  bool _postsLoading = true;
+
   @override
   void initState() {
     super.initState();
     _loadProfile();
+    _loadMyPosts();
   }
 
   Future<void> _loadProfile() async {
@@ -55,10 +60,30 @@ class _MyProfileViewState extends State<MyProfileView> {
     }
   }
 
+  Future<void> _loadMyPosts() async {
+    setState(() => _postsLoading = true);
+    try {
+      final myPosts = await MusicianClient.instance.getMyPosts();
+      if (mounted) {
+        setState(() {
+          _myPosts
+            ..clear()
+            ..addAll(myPosts);
+          _postsLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _postsLoading = false);
+        AlertHelper.error(context, e.toString());
+      }
+    }
+  }
+
   String get _artistName => _profile?.name ?? 'Pratik Pariyar';
   String get _artistEmail => _profile?.email ?? 'pariyarpratik450@gmail.com';
   String get _biography => _profile?.bio ??
-      'Write something about yourself, your musical journey and experience...';
+      'Artist...';
   String? get _profilePicUrl => _profile?.profilePicUrl;
 
   Future<void> openEditProfile() async {
@@ -73,17 +98,80 @@ class _MyProfileViewState extends State<MyProfileView> {
 
     if (result == true && mounted) {
       await _loadProfile();
+      await _loadMyPosts();
       if (mounted) {
         AlertHelper.success(context, 'Profile updated successfully!');
       }
     }
   }
 
+
   Future<void> logout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          title: const Text(
+            'Confirm Logout',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text(
+            'Are you sure you want to logout?',
+            style: TextStyle(
+              color: secondaryText,
+              fontSize: 14,
+            ),
+          ),
+          actions: [
+            // No button
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, false);
+              },
+              child: const Text(
+                'No',
+                style: TextStyle(
+                  color: secondaryText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+
+            // Yes button
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: orange,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Yes'),
+            ),
+          ],
+        );
+      },
+    );
+
+    // If user selects No or closes the dialog
+    if (shouldLogout != true) return;
+
+    // Clear login token
     await TokenStorage.clearMusicianToken();
 
     if (!mounted) return;
 
+    // Navigate to Login page
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -92,6 +180,7 @@ class _MyProfileViewState extends State<MyProfileView> {
           (route) => false,
     );
   }
+
 
   Widget buildProfileHeading() {
     return Row(
@@ -318,6 +407,65 @@ class _MyProfileViewState extends State<MyProfileView> {
     );
   }
 
+  Widget buildMyPostsCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'My Posts',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_postsLoading)
+            const Center(
+              child: CircularProgressIndicator(color: orange),
+            )
+          else if (_myPosts.isEmpty)
+            const Center(
+              child: Text(
+                'No posts yet. Create one from Discover.',
+                style: TextStyle(
+                  color: secondaryText,
+                  fontSize: 14,
+                ),
+              ),
+            )
+          else
+            Column(
+              children: _myPosts.asMap().entries.map((entry) {
+                final index = entry.key;
+                final post = entry.value;
+                return Column(
+                  children: [
+                    PostCard(post: post),
+                    if (index < _myPosts.length - 1)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 22),
+                        child: Divider(
+                          color: Color(0xFF303039),
+                          height: 1,
+                        ),
+                      ),
+                  ],
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget buildLoading() {
     return const Center(
       child: CircularProgressIndicator(color: orange),
@@ -390,6 +538,10 @@ class _MyProfileViewState extends State<MyProfileView> {
               const SizedBox(height: 20),
 
               buildBiographyCard(),
+
+              const SizedBox(height: 20),
+
+              buildMyPostsCard(),
 
               const SizedBox(height: 30),
             ],
