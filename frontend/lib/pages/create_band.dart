@@ -1,5 +1,10 @@
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../clients/bands_client.dart';
+import '../clients/musician_client.dart';
 
 class CreateBandPage extends StatefulWidget {
   const CreateBandPage({super.key});
@@ -19,7 +24,11 @@ class _CreateBandPageState extends State<CreateBandPage> {
   final TextEditingController descriptionController =
   TextEditingController();
 
+  final ImagePicker _picker = ImagePicker();
+
+  File? selectedImage;
   String? selectedGenre;
+  bool isLoading = false;
 
   final List<String> genres = [
     'Rock',
@@ -32,22 +41,6 @@ class _CreateBandPageState extends State<CreateBandPage> {
     'Other',
   ];
 
-  // Placeholder members until backend integration.
-  final List<Map<String, String>> members = [
-    {
-      'name': 'Pratik',
-      'role': 'Guitarist',
-    },
-    {
-      'name': 'Member 2',
-      'role': 'Vocalist',
-    },
-    {
-      'name': 'Member 3',
-      'role': 'Drummer',
-    },
-  ];
-
   @override
   void dispose() {
     bandNameController.dispose();
@@ -55,18 +48,75 @@ class _CreateBandPageState extends State<CreateBandPage> {
     super.dispose();
   }
 
-  // Band Picture Section
+  Future<void> pickImage() async {
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 1440,
+    );
+
+    if (picked != null && mounted) {
+      setState(() {
+        selectedImage = File(picked.path);
+      });
+    }
+  }
+
+  InputDecoration buildInputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(
+        color: secondaryText,
+        fontSize: 14,
+      ),
+      filled: true,
+      fillColor: cardColor,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(
+          color: orange,
+          width: 1.3,
+        ),
+      ),
+    );
+  }
+
+  Widget buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
   Widget buildBandPicture() {
     return Center(
       child: Column(
         children: [
           GestureDetector(
-            onTap: () {
-              // Band picture upload will be connected by backend later.
-            },
+            onTap: isLoading ? null : pickImage,
             child: Container(
               width: 125,
               height: 125,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: cardColor,
                 borderRadius: BorderRadius.circular(25),
@@ -75,7 +125,14 @@ class _CreateBandPageState extends State<CreateBandPage> {
                   width: 1.5,
                 ),
               ),
-              child: const Column(
+              child: selectedImage != null
+                  ? Image.file(
+                selectedImage!,
+                width: 125,
+                height: 125,
+                fit: BoxFit.cover,
+              )
+                  : const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
@@ -109,54 +166,6 @@ class _CreateBandPageState extends State<CreateBandPage> {
     );
   }
 
-  // Text Field Decoration
-  InputDecoration buildInputDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(
-        color: secondaryText,
-        fontSize: 14,
-      ),
-      filled: true,
-      fillColor: cardColor,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 16,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(
-          color: orange,
-          width: 1.3,
-        ),
-      ),
-    );
-  }
-
-  // Section Heading
-  Widget buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
-  // Genre Selection
   Widget buildGenreSelection() {
     return Wrap(
       spacing: 10,
@@ -165,11 +174,13 @@ class _CreateBandPageState extends State<CreateBandPage> {
         final bool isSelected = selectedGenre == genre;
 
         return GestureDetector(
-          onTap: () {
-            setState(() {
-              selectedGenre = genre;
-            });
-          },
+          onTap: isLoading
+              ? null
+              : () {
+                  setState(() {
+                    selectedGenre = genre;
+                  });
+                },
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 18,
@@ -187,8 +198,9 @@ class _CreateBandPageState extends State<CreateBandPage> {
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 14,
-                fontWeight:
-                isSelected ? FontWeight.bold : FontWeight.w500,
+                fontWeight: isSelected
+                    ? FontWeight.bold
+                    : FontWeight.w500,
               ),
             ),
           ),
@@ -197,115 +209,7 @@ class _CreateBandPageState extends State<CreateBandPage> {
     );
   }
 
-  // Band Members
-  Widget buildMembersSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        buildSectionTitle('Band Members'),
-
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.groups_outlined,
-                    color: orange,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${members.length} Members',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 18),
-
-              SizedBox(
-                height: 105,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: members.length,
-                  separatorBuilder: (context, index) =>
-                  const SizedBox(width: 22),
-                  itemBuilder: (context, index) {
-                    return Column(
-                      children: [
-                        Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF303039),
-                            border: Border.all(
-                              color: orange,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.person,
-                            color: secondaryText,
-                            size: 32,
-                          ),
-                        ),
-
-                        const SizedBox(height: 7),
-
-                        Text(
-                          members[index]['name']!,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-
-                        Text(
-                          members[index]['role']!,
-                          style: const TextStyle(
-                            color: secondaryText,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 5),
-
-              const Text(
-                'Member profiles will be connected later.',
-                style: TextStyle(
-                  color: secondaryText,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-
-
-  // Create Band Button
-  void createBand() {
+  Future<void> saveBand() async {
     if (bandNameController.text.trim().isEmpty ||
         descriptionController.text.trim().isEmpty ||
         selectedGenre == null) {
@@ -320,21 +224,43 @@ class _CreateBandPageState extends State<CreateBandPage> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Band created successfully!'),
-        backgroundColor: Colors.green,
-      ),
-    );
+    setState(() {
+      isLoading = true;
+    });
 
-    Navigator.pop(context, true);
+    try {
+      final band = await BandsClient.instance.createBand(
+        bandName: bandNameController.text.trim(),
+        description: descriptionController.text.trim(),
+        genre: selectedGenre!,
+        image: selectedImage,
+      );
+
+      if (mounted) {
+        Navigator.pop(context, band);
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
-
       appBar: AppBar(
         backgroundColor: const Color(0xFF121212),
         elevation: 0,
@@ -349,25 +275,18 @@ class _CreateBandPageState extends State<CreateBandPage> {
           ),
         ),
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 15, 22, 30),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Band Picture
             buildBandPicture(),
-
             const SizedBox(height: 30),
 
-            // Band Name
             buildSectionTitle('Band Name'),
-
             TextField(
               controller: bandNameController,
-              style: const TextStyle(
-                color: Colors.white,
-              ),
+              style: const TextStyle(color: Colors.white),
               decoration: buildInputDecoration(
                 'Enter your band name',
               ),
@@ -375,16 +294,12 @@ class _CreateBandPageState extends State<CreateBandPage> {
 
             const SizedBox(height: 25),
 
-            // Description
             buildSectionTitle('Band Description'),
-
             TextField(
               controller: descriptionController,
               maxLines: 4,
               maxLength: 300,
-              style: const TextStyle(
-                color: Colors.white,
-              ),
+              style: const TextStyle(color: Colors.white),
               decoration: buildInputDecoration(
                 'Tell people about your band...',
               ),
@@ -392,31 +307,30 @@ class _CreateBandPageState extends State<CreateBandPage> {
 
             const SizedBox(height: 15),
 
-            // Genre
             buildSectionTitle('Select Music Genre'),
-
             buildGenreSelection(),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 30),
 
-            // Members
-            buildMembersSection(),
-
-            const SizedBox(height: 28),
-
-            // Create Button
             SizedBox(
               width: double.infinity,
               height: 55,
               child: ElevatedButton.icon(
-                onPressed: createBand,
-                icon: const Icon(
-                  Icons.add,
-                  size: 22,
-                ),
-                label: const Text(
-                  'Create Band',
-                  style: TextStyle(
+                onPressed: isLoading ? null : saveBand,
+                icon: isLoading
+                    ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor:
+                    AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+                    : const Icon(Icons.add, size: 22),
+                label: Text(
+                  isLoading ? 'Creating...' : 'Create Band',
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -430,7 +344,6 @@ class _CreateBandPageState extends State<CreateBandPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 28),
           ],
         ),
       ),
