@@ -208,3 +208,24 @@ def get_profiles(user:musicians,db:Session):
         users_list.append({"name":person.name,"profile_pic_url":pic_url(profile.profile_pic_path) if profile else None,"musician_id":person.musician_id})
     random.shuffle(users_list)
     return users_list[:10]
+
+
+def search_musicians(name: str, user: musicians, db: Session):
+    if not name or not name.strip():
+        return []
+    query = name.strip()
+    users = (
+        db.query(musicians)
+        .filter(musicians.name.ilike(f"%{query}%"))
+        .filter(musicians.musician_id != user.musician_id)
+        .all()
+    )
+    users_list = []
+    for person in users:
+        profile = db.query(profile_info).filter(profile_info.musician_id == person.musician_id).first()
+        users_list.append({
+            "musician_id": person.musician_id,
+            "name": person.name,
+            "profile_pic_url": pic_url(profile.profile_pic_path) if profile else None,
+        })
+    return users_list

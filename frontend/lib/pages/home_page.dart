@@ -11,7 +11,21 @@ import 'package:frontend/clients/bands_client.dart';
 import 'package:frontend/clients/musician_client.dart';
 import 'package:frontend/widgets/recommended_band_card.dart';
 import 'package:frontend/widgets/recommended_musician_card.dart';
+import 'package:frontend/widgets/post_card.dart';
+import 'package:frontend/widgets/band_post_card.dart';
+import 'package:frontend/models/musician_models.dart';
+import 'package:frontend/models/band_models.dart';
 import 'package:frontend/services/token_storage.dart';
+
+enum _FeedType { musician, band }
+
+class _FeedItem {
+  final _FeedType type;
+  final Post? post;
+  final BandPost? bandPost;
+  _FeedItem.musician(this.post) : type = _FeedType.musician, bandPost = null;
+  _FeedItem.band(this.bandPost) : type = _FeedType.band, post = null;
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -34,22 +48,19 @@ class _HomePageState extends State<HomePage> {
   List<Map<String, dynamic>> _suggestedBands = [];
   bool _suggestedBandsLoading = false;
 
+  List<_FeedItem> _feed = [];
+  bool _feedLoading = false;
+
+  List<Map<String, dynamic>> _searchResults = [];
+  bool _searchLoading = false;
+  int _searchRequestId = 0;
+
   @override
   void initState() {
     super.initState();
     _loadProfilePic();
     _loadSuggested();
-  }
-
-  Future<void> _loadSuggestedBands() async {
-    setState(() => _suggestedBandsLoading = true);
-    try {
-      final data = await BandsClient.instance.getSuggestedBands();
-      if (mounted) setState(() => _suggestedBands = data.take(4).toList());
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Bands: $e')));
-    } finally {
-    }
+    _loadFeed();
   }
 
   Future<void> _loadSuggested() async {
@@ -60,6 +71,50 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {}
     finally {
       if (mounted) setState(() => _suggestedLoading = false);
+    }
+  }
+
+  Future<void> _loadFeed() async {
+    setState(() => _feedLoading = true);
+    try {
+      final results = await Future.wait([
+        MusicianClient.instance.getAllPosts(),
+        BandsClient.instance.getAllBandPosts(),
+      ]);
+      final musicianPosts = results[0] as List<Post>;
+      final bandPosts = results[1] as List<BandPost>;
+      final items = <_FeedItem>[
+        ...musicianPosts.map((p) => _FeedItem.musician(p)),
+        ...bandPosts.map((p) => _FeedItem.band(p)),
+      ]..sort((a, b) {
+          final da = a.type == _FeedType.musician ? a.post!.createdAt : a.bandPost!.createdAt;
+          final db = b.type == _FeedType.musician ? b.post!.createdAt : b.bandPost!.createdAt;
+          return db.compareTo(da);
+        });
+      if (mounted) setState(() => _feed = items);
+    } catch (_) {}
+    finally {
+      if (mounted) setState(() => _feedLoading = false);
+    }
+  }
+
+  Future<void> _searchMusicians(String query) async {
+    final requestId = ++_searchRequestId;
+    if (query.trim().isEmpty) {
+      if (mounted) setState(() {
+        _searchResults = [];
+        _searchLoading = false;
+      });
+      return;
+    }
+    setState(() => _searchLoading = true);
+    try {
+      final results = await MusicianClient.instance.searchMusicians(query.trim());
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = results);
+    } catch (_) {
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = []);
+    } finally {
+      if (mounted && requestId == _searchRequestId) setState(() => _searchLoading = false);
     }
   }
 
@@ -257,8 +312,9 @@ class _HomePageState extends State<HomePage> {
         // Search Bar
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
-          child: TextField(
+            child: TextField(
             controller: searchController,
+            onChanged: _searchMusicians,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: 'Search musicians',
@@ -295,6 +351,33 @@ class _HomePageState extends State<HomePage> {
 
         const SizedBox(height: 25),
 
+        // Search Results (single match)
+        if (_searchLoading)
+          const Center(child: CircularProgressIndicator(color: orange))
+        else if (_searchResults.isNotEmpty)
+          ..._searchResults.take(1).map((m) {
+            final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
+            final name = m['name']?.toString() ?? '';
+            final pic = m['profile_pic_url']?.toString();
+            final cardWidth = MediaQuery.of(context).size.width - 44;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: SizedBox(
+                width: cardWidth,
+                child: RecommendedMusicianCard(
+                  musicianId: id,
+                  name: name,
+                  profilePicUrl: pic,
+                  width: cardWidth,
+                  onProfileTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ProfilePage(musicianId: id)),
+                  ),
+                ),
+              ),
+            );
+          }),
+
         // Recommended For You
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -305,7 +388,7 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 170,
+          height: 200,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -316,13 +399,58 @@ class _HomePageState extends State<HomePage> {
               final name = m['name']?.toString() ?? '';
               final pic = m['profile_pic_url']?.toString();
               final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
-              return RecommendedMusicianCard(musicianId: id, name: name, profilePicUrl: pic);
+              return RecommendedMusicianCard(
+                musicianId: id,
+                name: name,
+                profilePicUrl: pic,
+                onProfileTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => ProfilePage(musicianId: id)),
+                ),
+              );
             },
           ),
         ),
         const SizedBox(height: 25),
+        buildPostsSection(),
       ],
     ),
+    );
+  }
+
+  Widget buildPostsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Text(
+            'Posts for you',
+            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_feedLoading)
+          const Center(child: CircularProgressIndicator(color: orange))
+        else if (_feed.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 22),
+            child: Text('No posts yet', style: TextStyle(color: secondaryText, fontSize: 14)),
+          )
+        else
+          Column(
+            children: List.generate(_feed.length, (i) {
+              final item = _feed[i];
+              return Column(
+                children: [
+                  if (item.type == _FeedType.musician) PostCard(post: item.post!),
+                  if (item.type == _FeedType.band) BandPostCard(post: item.bandPost!),
+                  const SizedBox(height: 16),
+                ],
+              );
+            }),
+          ),
+      ],
     );
   }
 

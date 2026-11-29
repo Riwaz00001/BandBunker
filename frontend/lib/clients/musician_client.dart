@@ -93,6 +93,16 @@ class MusicianClient {
     }
   }
 
+  Future<List<Map<String, dynamic>>> searchMusicians(String name) async {
+    try {
+      final response = await _dio.get('/musician/search', queryParameters: {'name': name});
+      final list = response.data as List;
+      return list.map((e) => e as Map<String, dynamic>).toList();
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
   Future<Profile> getProfile() async {
     try {
       final response = await _dio.get('/musician/profile');

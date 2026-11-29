@@ -5,6 +5,7 @@ import '../clients/bands_client.dart';
 import '../clients/musician_client.dart';
 import '../clients/owner_client.dart';
 import '../models/musician_models.dart';
+import '../models/band_models.dart';
 
 class JammingRoom {
   final int roomId;
@@ -52,6 +53,10 @@ class _RoomsPageState extends State<RoomsPage> {
   final TextEditingController searchController =
   TextEditingController();
 
+  List<JammingRoom> _searchResults = [];
+  bool _searchLoading = false;
+  int _searchRequestId = 0;
+
   // Empty until real room information comes from the backend.
   final List<JammingRoom> rooms = [];
   Profile? _profile;
@@ -91,7 +96,13 @@ class _RoomsPageState extends State<RoomsPage> {
   }
 
   Future<void> _bookRoom(JammingRoom room) async {
-    final bands = await BandsClient.instance.getMyBands();
+    List<Band> bands = [];
+    try {
+      bands = await BandsClient.instance.getMyBands();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load bands: $e')));
+      return;
+    }
     if (bands.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You need to own a band to book.')));
       return;
@@ -162,6 +173,44 @@ class _RoomsPageState extends State<RoomsPage> {
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _searchRooms(String query) async {
+    final requestId = ++_searchRequestId;
+    if (query.trim().isEmpty) {
+      if (mounted) setState(() {
+        _searchResults = [];
+        _searchLoading = false;
+      });
+      return;
+    }
+    setState(() => _searchLoading = true);
+    try {
+      final results = await OwnerClient.instance.searchRooms(query.trim());
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _searchResults = results
+              .map((r) => JammingRoom(
+                    roomId: r.roomId,
+                    name: r.name,
+                    location: r.location,
+                    type: r.roomType,
+                    price: r.price,
+                    imageUrl: '',
+                    rating: '0',
+                    reviews: '0',
+                    distance: '',
+                    facilities: r.timeSlots,
+                    available: true,
+                  ))
+              .toList();
+        });
+      }
+    } catch (_) {
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = []);
+    } finally {
+      if (mounted && requestId == _searchRequestId) setState(() => _searchLoading = false);
+    }
   }
 
   Future<void> _showMyBookings() async {
@@ -355,8 +404,9 @@ class _RoomsPageState extends State<RoomsPage> {
   Widget buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
-      child: TextField(
+        child: TextField(
         controller: searchController,
+        onChanged: _searchRooms,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 15,
@@ -387,6 +437,20 @@ class _RoomsPageState extends State<RoomsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget buildSearchResults() {
+    if (_searchLoading) {
+      return const Center(child: CircularProgressIndicator(color: Color(0xFFFF7A00)));
+    }
+    if (_searchResults.isEmpty) return const SizedBox.shrink();
+
+    return ListView.builder(
+      itemCount: _searchResults.length,
+      itemBuilder: (context, index) {
+        return buildRoomCard(_searchResults[index]);
+      },
     );
   }
 
@@ -701,14 +765,23 @@ class _RoomsPageState extends State<RoomsPage> {
         const SizedBox(height: 18),
 
         Expanded(
-          child: rooms.isEmpty
-              ? buildEmptyState()
-              : ListView.builder(
-            itemCount: rooms.length,
-            itemBuilder: (context, index) {
-              return buildRoomCard(rooms[index]);
-            },
-          ),
+          child: _searchLoading
+              ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF7A00)))
+              : _searchResults.isNotEmpty
+                  ? ListView.builder(
+                      itemCount: _searchResults.length,
+                      itemBuilder: (context, index) {
+                        return buildRoomCard(_searchResults[index]);
+                      },
+                    )
+                  : (rooms.isEmpty
+                      ? buildEmptyState()
+                      : ListView.builder(
+                          itemCount: rooms.length,
+                          itemBuilder: (context, index) {
+                            return buildRoomCard(rooms[index]);
+                          },
+                        )),
         ),
       ],
     );

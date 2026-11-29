@@ -30,6 +30,10 @@ class _BandsPageState extends State<BandsPage> {
 
   final TextEditingController searchController = TextEditingController();
 
+  List<Band> _searchResults = [];
+  bool _searchLoading = false;
+  int _searchRequestId = 0;
+
   List<Band> myBands = [];
   List<BandPost> _bandPosts = [];
   bool isLoadingBands = true;
@@ -112,6 +116,26 @@ class _BandsPageState extends State<BandsPage> {
         setState(() => _inviteCount = invites.length);
       }
     } catch (_) {}
+  }
+
+  Future<void> _searchBands(String query) async {
+    final requestId = ++_searchRequestId;
+    if (query.trim().isEmpty) {
+      if (mounted) setState(() {
+        _searchResults = [];
+        _searchLoading = false;
+      });
+      return;
+    }
+    setState(() => _searchLoading = true);
+    try {
+      final results = await BandsClient.instance.searchBands(query.trim());
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = results);
+    } catch (_) {
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = []);
+    } finally {
+      if (mounted && requestId == _searchRequestId) setState(() => _searchLoading = false);
+    }
   }
 
   Band? get _ownedBand {
@@ -297,6 +321,7 @@ class _BandsPageState extends State<BandsPage> {
         height: 46,
         child: TextField(
           controller: searchController,
+          onChanged: _searchBands,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 14,
@@ -345,6 +370,48 @@ class _BandsPageState extends State<BandsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget buildSearchResults() {
+    if (_searchLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 18),
+        child: Center(child: CircularProgressIndicator(color: Color(0xFFFF7A00))),
+      );
+    }
+    if (_searchResults.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            'Search Results',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          itemCount: _searchResults.length,
+          itemBuilder: (context, index) {
+            final band = _searchResults[index];
+            return BandCard(
+              band: band,
+              isOwner: band.ownerId == myMusicianId,
+            );
+          },
+        ),
+        const SizedBox(height: 18),
+      ],
     );
   }
 
@@ -466,11 +533,12 @@ class _BandsPageState extends State<BandsPage> {
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(vertical: 4),
           itemCount: _joinedBands.length,
-          itemBuilder: (context, index) {
+            itemBuilder: (context, index) {
             final band = _joinedBands[index];
             return BandCard(
               band: band,
               isOwner: false,
+              isMember: true,
             );
           },
         ),
@@ -536,6 +604,8 @@ class _BandsPageState extends State<BandsPage> {
 
             buildSearchBar(),
             const SizedBox(height: 13),
+
+            buildSearchResults(),
 
             // Joined Bands section
             buildJoinedBandsSection(),

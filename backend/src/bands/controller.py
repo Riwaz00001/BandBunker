@@ -58,6 +58,17 @@ def get_suggested_bands(user:musicians,db:Session):
     random.shuffle(result)
     return result[:10]
 
+def search_bands(query: str, user: musicians, db: Session):
+    term = f"%{query.strip()}%"
+    rows = (
+        db.query(bands)
+        .filter(bands.band_name.ilike(term))
+        .order_by(bands.band_name.asc())
+        .all()
+    )
+    return [band_out(b) for b in rows]
+
+
 def member_out(m: musicians, p: profile_info | None, role: str) -> dict:
     return {
         "musician_id": m.musician_id,
@@ -74,6 +85,16 @@ def invite_out(inv: band_invites, band: bands) -> dict:
         "profile_pic_url": pic_url(band.profile_pic_path),
         "musician_id": inv.musician_id,
         "created_at": inv.created_at,
+    }
+
+def band_out(band: bands) -> dict:
+    return {
+        "band_id": band.band_id,
+        "band_name": band.band_name,
+        "description": band.description,
+        "genre": band.genre,
+        "profile_pic_url": pic_url(band.profile_pic_path),
+        "owner_id": band.owner_id,
     }
 
 def make_band(name:str,description:str|None,genre:str,file:UploadFile|None,user:musicians,db:Session):

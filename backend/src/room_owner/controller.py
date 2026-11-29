@@ -55,6 +55,15 @@ def create_room(owner:owners,payload:RoomCreateRequest,db:Session):
 def list_rooms(db:Session):
     return db.query(Room).all()
 
+def search_rooms(query: str, db: Session):
+    term = f"%{query.strip()}%"
+    return (
+        db.query(Room)
+        .filter(Room.name.ilike(term) | Room.location.ilike(term))
+        .order_by(Room.name.asc())
+        .all()
+    )
+
 def list_owner_rooms(owner:owners,db:Session):
     return db.query(Room).filter(Room.owner_id==owner.owner_id).all()
 
