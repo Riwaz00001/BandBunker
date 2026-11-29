@@ -1,14 +1,18 @@
 from fastapi import APIRouter, Depends,status,File,UploadFile,Form
 from sqlalchemy.orm import Session
-from src.bands.dtos import band_response,band_members_response,invite_response,band_post_response,join_request_response
+from src.bands.dtos import band_response,band_members_response,invite_response,band_post_response,join_request_response,suggested_band
 from src.bands.models import bands,band_members,band_invites
 from src.utils.db import get_db
 from src.utils.auth import authenticated_musician
 from src.musicians.models import musicians
-from src.bands.controller import make_band,update_band,get_my_band,get_band_by_id,get_band_members,get_my_bands,get_invites,reject_invite,send_invite,accept_invite,create_band_post,get_band_posts,get_all_band_posts,create_join_request,get_join_requests,accept_join_request,reject_join_request
+from src.bands.controller import make_band,update_band,get_my_band,get_band_by_id,get_band_members,get_my_bands,get_invites,reject_invite,send_invite,accept_invite,create_band_post,get_band_posts,get_all_band_posts,create_join_request,get_join_requests,accept_join_request,reject_join_request,get_suggested_bands
 bands_router=APIRouter(prefix="/bands")
 
 # Fixed paths MUST come before /{band_id}
+@bands_router.get("/suggested_bands",response_model=list[suggested_band],status_code=status.HTTP_200_OK)
+def suggested_bands(user:musicians=Depends(authenticated_musician),db:Session=Depends(get_db)):
+    return get_suggested_bands(user,db)
+
 @bands_router.get("/mine", response_model=list[band_response])
 def my_bands(user: musicians = Depends(authenticated_musician), db: Session = Depends(get_db)):
     return get_my_bands(user, db)

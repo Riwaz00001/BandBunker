@@ -40,3 +40,8 @@ class public_profile_response(BaseModel):
     role: str
     bio: str | None
     profile_pic_url: str | None
+
+class suggested_musician(BaseModel):
+    musician_id:int
+    name:str
+    profile_pic_url:str|None

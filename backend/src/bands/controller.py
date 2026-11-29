@@ -5,6 +5,7 @@ from src.utils.settings import settings
 from src.bands.models import bands,band_members,band_invites,band_post,band_join_requests
 from src.musicians.models import musicians,profile_info
 import uuid 
+import random 
 supabase: Client=create_client(settings.supabase_url,settings.supabase_key)
 PIC_TYPES={"image/jpeg","image/png","image/webp"}
 MAX_PIC=1*1024*1024
@@ -43,15 +44,19 @@ def save_pic(file:UploadFile)->str:
     return path
 
 
-def band_out(b: bands) -> dict:
-    return {
-        "band_id": b.band_id,
-        "band_name": b.band_name,
-        "description": b.description,
-        "genre": b.genre,
-        "profile_pic_url": pic_url(b.profile_pic_path),
-        "owner_id": b.owner_id,
-    }
+#suggested bands
+def get_suggested_bands(user:musicians,db:Session):
+    member_band_ids = [r[0] for r in db.query(band_members.band_id).filter(band_members.musician_id==user.musician_id).all()]
+    owned_band_ids = [r[0] for r in db.query(bands.band_id).filter(bands.owner_id==user.musician_id).all()]
+    excluded = set(member_band_ids + owned_band_ids)
+    rows = db.query(bands).all()
+    result = []
+    for b in rows:
+        if b.band_id in excluded:
+            continue
+        result.append({"band_id": b.band_id, "band_name": b.band_name, "profile_pic_url": pic_url(b.profile_pic_path), "genre": b.genre, "owner_id": b.owner_id})
+    random.shuffle(result)
+    return result[:10]
 
 def member_out(m: musicians, p: profile_info | None, role: str) -> dict:
     return {
