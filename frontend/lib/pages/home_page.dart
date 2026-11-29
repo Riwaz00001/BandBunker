@@ -10,6 +10,7 @@ import 'profile_page.dart';
 import 'package:frontend/clients/bands_client.dart';
 import 'package:frontend/clients/musician_client.dart';
 import 'package:frontend/widgets/recommended_band_card.dart';
+import 'package:frontend/widgets/recommended_musician_card.dart';
 import 'package:frontend/services/token_storage.dart';
 
 class HomePage extends StatefulWidget {

@@ -5,6 +5,7 @@ from src.utils.settings import settings
 from src.bands.models import bands,band_members,band_invites,band_post,band_join_requests
 from src.musicians.models import musicians,profile_info
 import uuid 
+import random 
 supabase: Client=create_client(settings.supabase_url,settings.supabase_key)
 PIC_TYPES={"image/jpeg","image/png","image/webp"}
 MAX_PIC=1*1024*1024
@@ -56,14 +57,6 @@ def get_suggested_bands(user:musicians,db:Session):
         result.append({"band_id": b.band_id, "band_name": b.band_name, "profile_pic_url": pic_url(b.profile_pic_path), "genre": b.genre, "owner_id": b.owner_id})
     random.shuffle(result)
     return result[:10]
-    return {
-        "band_id": b.band_id,
-        "band_name": b.band_name,
-        "description": b.description,
-        "genre": b.genre,
-        "profile_pic_url": pic_url(b.profile_pic_path),
-        "owner_id": b.owner_id,
-    }
 
 def member_out(m: musicians, p: profile_info | None, role: str) -> dict:
     return {

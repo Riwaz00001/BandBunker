@@ -266,6 +266,8 @@ class BandsClient {
       throw _mapDioError(e);
     }
   }
+
+  Future<List<Band>> getMyBands() async {
     try {
       final response = await _dio.get('/bands/mine');
       final list = response.data as List;
