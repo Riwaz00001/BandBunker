@@ -9,6 +9,10 @@ from src.bands.controller import make_band,update_band,get_my_band,get_band_by_i
 bands_router=APIRouter(prefix="/bands")
 
 # Fixed paths MUST come before /{band_id}
+@bands_router.get("/suggested_bands",response_model=list[suggested_band],status_code=status.HTTP_200_OK)
+def suggested_bands(user:musicians=Depends(authenticated_musician),db:Session=Depends(get_db)):
+    return get_suggested_bands(user,db)
+
 @bands_router.get("/mine", response_model=list[band_response])
 def my_bands(user: musicians = Depends(authenticated_musician), db: Session = Depends(get_db)):
     return get_my_bands(user, db)
@@ -45,9 +49,7 @@ def reject_invite_route(invite_id: int, user: musicians = Depends(authenticated_
 def accept_invite_route(invite_id: int, user: musicians = Depends(authenticated_musician), db: Session = Depends(get_db)):
     return accept_invite(invite_id, user, db)
 
-@bands_router.get("/suggested_bands",response_model=list[suggested_band],status_code=status.HTTP_200_OK)
-def suggested_bands(user:musicians=Depends(authenticated_musician),db:Session=Depends(get_db)):
-    return get_suggested_bands(user,db)
+@bands_router.post("/invite/{musician_id}", response_model=invite_response)
 def invite_musician(musician_id: int, user: musicians = Depends(authenticated_musician), db: Session = Depends(get_db)):
     return send_invite(musician_id, user, db)
 

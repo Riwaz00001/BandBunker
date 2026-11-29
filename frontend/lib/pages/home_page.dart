@@ -109,7 +109,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget buildHomeContent() {
-    return Column(
+    return SingleChildScrollView(
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top App Header
@@ -350,6 +351,7 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 25),
       ],
+    ),
     );
   }
 
