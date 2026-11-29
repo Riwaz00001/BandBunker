@@ -257,7 +257,15 @@ class BandsClient {
     }
   }
 
-  Future<List<Band>> getMyBands() async {
+  Future<List<Map<String, dynamic>>> getSuggestedBands() async {
+    try {
+      final response = await _dio.get('/bands/suggested_bands');
+      final list = response.data as List;
+      return list.map((e) => e as Map<String, dynamic>).toList();
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
     try {
       final response = await _dio.get('/bands/mine');
       final list = response.data as List;

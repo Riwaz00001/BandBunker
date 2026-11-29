@@ -9,7 +9,7 @@ import 'band_profile_page.dart';
 import 'profile_page.dart';
 import 'package:frontend/clients/bands_client.dart';
 import 'package:frontend/clients/musician_client.dart';
-import 'package:frontend/widgets/recommended_musician_card.dart';
+import 'package:frontend/widgets/recommended_band_card.dart';
 import 'package:frontend/services/token_storage.dart';
 
 class HomePage extends StatefulWidget {
@@ -30,19 +30,33 @@ class _HomePageState extends State<HomePage> {
   bool _profileLoading = false;
   List<Map<String, dynamic>> _suggested = [];
   bool _suggestedLoading = false;
+  List<Map<String, dynamic>> _suggestedBands = [];
+  bool _suggestedBandsLoading = false;
 
   @override
   void initState() {
     super.initState();
     _loadProfilePic();
     _loadSuggested();
+    _loadSuggestedBands();
+  }
+
+  Future<void> _loadSuggestedBands() async {
+    setState(() => _suggestedBandsLoading = true);
+    try {
+      final data = await BandsClient.instance.getSuggestedBands();
+      if (mounted) setState(() => _suggestedBands = data.take(4).toList());
+    } catch (_) {}
+    finally {
+      if (mounted) setState(() => _suggestedBandsLoading = false);
+    }
   }
 
   Future<void> _loadSuggested() async {
     setState(() => _suggestedLoading = true);
     try {
       final data = await MusicianClient.instance.getSuggestedMusicians();
-      if (mounted) setState(() => _suggested = data.take(5).toList());
+      if (mounted) setState(() => _suggested = data.take(4).toList());
     } catch (_) {}
     finally {
       if (mounted) setState(() => _suggestedLoading = false);
@@ -62,30 +76,16 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  late final List<Widget> _pages = [
+  List<Widget> get _pages => [
     buildHomeContent(),
-
     DiscoverPage(
-      onProfileTap: () {
-        setState(() {
-          selectedIndex = 4;
-        });
-      },
+      onProfileTap: () => setState(() => selectedIndex = 4),
     ),
-
     BandsPage(
-      onProfileTap: (){
-        setState(() {
-          selectedIndex = 4;
-        });
-      },
+      onProfileTap: () => setState(() => selectedIndex = 4),
     ),
     RoomsPage(
-      onProfileTap: (){
-        setState(() {
-          selectedIndex = 4;
-        });
-      },
+      onProfileTap: () => setState(() => selectedIndex = 4),
     ),
     const MyProfileView(),
   ];
@@ -304,59 +304,50 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 150,
-          child: _suggestedLoading
-              ? const Center(child: CircularProgressIndicator())
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
-                  itemCount: _suggested.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, i) {
-                    final m = _suggested[i];
-                    final name = m['name']?.toString() ?? '';
-                    final pic = m['profile_pic_url']?.toString();
-                    final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
-                    return RecommendedMusicianCard(musicianId: id, name: name, profilePicUrl: pic);
-                  },
-                ),
+          height: 170,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            itemCount: _suggested.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final m = _suggested[i];
+              final name = m['name']?.toString() ?? '';
+              final pic = m['profile_pic_url']?.toString();
+              final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
+              return RecommendedMusicianCard(musicianId: id, name: name, profilePicUrl: pic);
+            },
+          ),
         ),
         const SizedBox(height: 25),
 
-        // Empty content area.
-        // Backend data will be displayed here later.
-        const Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.music_note_rounded,
-                  color: Colors.white24,
-                  size: 55,
-                ),
-                SizedBox(height: 12),
-                Text(
-                  'Your music community starts here',
-                  style: TextStyle(
-                    color: secondaryText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 6),
-                Text(
-                  'Musicians, bands and rooms will appear here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
+        // Bands For You
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Text(
+            'Bands For You',
+            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            itemCount: _suggestedBands.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final b = _suggestedBands[i];
+              final name = b['band_name']?.toString() ?? '';
+              final pic = b['profile_pic_url']?.toString();
+              final genre = b['genre']?.toString() ?? '';
+              final id = b['band_id'] is int ? b['band_id'] as int : int.tryParse(b['band_id'].toString()) ?? 0;
+              return RecommendedBandCard(bandId: id, name: name, profilePicUrl: pic, genre: genre);
+            },
+          ),
+        ),
+        const SizedBox(height: 25),
       ],
     );
   }

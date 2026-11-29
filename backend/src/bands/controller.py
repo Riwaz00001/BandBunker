@@ -43,7 +43,19 @@ def save_pic(file:UploadFile)->str:
     return path
 
 
-def band_out(b: bands) -> dict:
+#suggested bands
+def get_suggested_bands(user:musicians,db:Session):
+    member_band_ids = [r[0] for r in db.query(band_members.band_id).filter(band_members.musician_id==user.musician_id).all()]
+    owned_band_ids = [r[0] for r in db.query(bands.band_id).filter(bands.owner_id==user.musician_id).all()]
+    excluded = set(member_band_ids + owned_band_ids)
+    rows = db.query(bands).all()
+    result = []
+    for b in rows:
+        if b.band_id in excluded:
+            continue
+        result.append({"band_id": b.band_id, "band_name": b.band_name, "profile_pic_url": pic_url(b.profile_pic_path), "genre": b.genre, "owner_id": b.owner_id})
+    random.shuffle(result)
+    return result[:10]
     return {
         "band_id": b.band_id,
         "band_name": b.band_name,
