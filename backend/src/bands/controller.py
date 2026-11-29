@@ -76,6 +76,16 @@ def invite_out(inv: band_invites, band: bands) -> dict:
         "created_at": inv.created_at,
     }
 
+def band_out(band: bands) -> dict:
+    return {
+        "band_id": band.band_id,
+        "band_name": band.band_name,
+        "description": band.description,
+        "genre": band.genre,
+        "profile_pic_url": pic_url(band.profile_pic_path),
+        "owner_id": band.owner_id,
+    }
+
 def make_band(name:str,description:str|None,genre:str,file:UploadFile|None,user:musicians,db:Session):
     path = save_pic(file) if file else None
     try:
