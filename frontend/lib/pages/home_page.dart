@@ -8,6 +8,8 @@ import 'invites_page.dart';
 import 'band_profile_page.dart';
 import 'profile_page.dart';
 import 'package:frontend/clients/bands_client.dart';
+import 'package:frontend/clients/musician_client.dart';
+import 'package:frontend/widgets/recommended_musician_card.dart';
 import 'package:frontend/services/token_storage.dart';
 
 class HomePage extends StatefulWidget {
@@ -315,36 +317,7 @@ class _HomePageState extends State<HomePage> {
                     final name = m['name']?.toString() ?? '';
                     final pic = m['profile_pic_url']?.toString();
                     final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
-                    return Container(
-                      width: 120,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(16)),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundImage: (pic != null && pic.isNotEmpty) ? NetworkImage(pic) : null,
-                            child: (pic == null || pic.isEmpty) ? const Icon(Icons.person_outline, color: Colors.white) : null,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 6),
-                          ElevatedButton(
-                            onPressed: () async {
-                              try {
-                                await BandsClient.instance.sendInvite(id);
-                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invite sent')));
-                              } catch (e) {
-                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(backgroundColor: orange, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), minimumSize: const Size(0, 28)),
-                            child: const Text('Invite', style: TextStyle(fontSize: 11)),
-                          ),
-                        ],
-                      ),
-                    );
+                    return RecommendedMusicianCard(musicianId: id, name: name, profilePicUrl: pic);
                   },
                 ),
         ),
