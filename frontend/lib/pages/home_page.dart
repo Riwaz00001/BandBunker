@@ -39,7 +39,6 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _loadProfilePic();
     _loadSuggested();
-    _loadSuggestedBands();
   }
 
   Future<void> _loadSuggestedBands() async {
@@ -318,34 +317,6 @@ class _HomePageState extends State<HomePage> {
               final pic = m['profile_pic_url']?.toString();
               final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
               return RecommendedMusicianCard(musicianId: id, name: name, profilePicUrl: pic);
-            },
-          ),
-        ),
-        const SizedBox(height: 25),
-
-        // Bands For You
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-          child: Text(
-            'Bands For You',
-            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 190,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            itemCount: _suggestedBands.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              final b = _suggestedBands[i];
-              final name = b['band_name']?.toString() ?? '';
-              final pic = b['profile_pic_url']?.toString();
-              final genre = b['genre']?.toString() ?? '';
-              final id = b['band_id'] is int ? b['band_id'] as int : int.tryParse(b['band_id'].toString()) ?? 0;
-              return RecommendedBandCard(bandId: id, name: name, profilePicUrl: pic, genre: genre);
             },
           ),
         ),
