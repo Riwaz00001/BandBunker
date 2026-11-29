@@ -5,6 +5,7 @@ import '../clients/bands_client.dart';
 import '../clients/musician_client.dart';
 import '../clients/owner_client.dart';
 import '../models/musician_models.dart';
+import '../models/band_models.dart';
 
 class JammingRoom {
   final int roomId;
@@ -91,7 +92,13 @@ class _RoomsPageState extends State<RoomsPage> {
   }
 
   Future<void> _bookRoom(JammingRoom room) async {
-    final bands = await BandsClient.instance.getMyBands();
+    List<Band> bands = [];
+    try {
+      bands = await BandsClient.instance.getMyBands();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load bands: $e')));
+      return;
+    }
     if (bands.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You need to own a band to book.')));
       return;

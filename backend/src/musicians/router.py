@@ -7,7 +7,7 @@ from src.room_owner.controller import create_booking
 from src.room_owner.models import Room, Booking
 from src.room_owner.dtos import BookingCreateRequest, BookingResponse
 from src.utils.auth import authenticated_musician
-from src.musicians.controller import register_musician,login_musician,create_post,get_my_posts,get_all_posts,get_my_profile,update_profile,get_profile_by_id,get_profiles
+from src.musicians.controller import register_musician,login_musician,create_post,get_my_posts,get_all_posts,get_my_profile,update_profile,get_profile_by_id,get_profiles,search_musicians
 
 musicians_router=APIRouter(prefix="/musician")
 
@@ -52,5 +52,10 @@ def view_profile(musician_id:int, db:Session=Depends(get_db)):
 
 #Musicians for you
 @musicians_router.get("/suggested_musicians",response_model=list[suggested_musician],status_code=status.HTTP_200_OK)
-def get_random_musician(user:musicians=Depends(authenticated_musician),db:Session=Depends(get_db)):
+def get_random_musician(user:musicians=Depends(authenticated_musician),db=Depends(get_db)):
     return get_profiles(user,db)
+
+
+@musicians_router.get("/search",response_model=list[suggested_musician],status_code=status.HTTP_200_OK)
+def search_musicians_endpoint(name: str, user:musicians=Depends(authenticated_musician),db=Depends(get_db)):
+    return search_musicians(name, user, db)

@@ -6,12 +6,14 @@ class RecommendedMusicianCard extends StatelessWidget {
   final int musicianId;
   final String name;
   final String? profilePicUrl;
+  final VoidCallback onProfileTap;
 
   const RecommendedMusicianCard({
     super.key,
     required this.musicianId,
     required this.name,
     this.profilePicUrl,
+    required this.onProfileTap,
   });
 
   static const Color orange = Color(0xFFFF7A00);
@@ -48,7 +50,11 @@ class RecommendedMusicianCard extends StatelessWidget {
                   child: Icon(Icons.person_outline, color: Colors.white),
                 ),
           const SizedBox(height: 8),
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+          TextButton(
+            onPressed: onProfileTap,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
           const SizedBox(height: 6),
           ElevatedButton(
             onPressed: () async {
