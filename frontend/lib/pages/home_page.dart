@@ -47,9 +47,9 @@ class _HomePageState extends State<HomePage> {
     try {
       final data = await BandsClient.instance.getSuggestedBands();
       if (mounted) setState(() => _suggestedBands = data.take(4).toList());
-    } catch (_) {}
-    finally {
-      if (mounted) setState(() => _suggestedBandsLoading = false);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Bands: $e')));
+    } finally {
     }
   }
 
