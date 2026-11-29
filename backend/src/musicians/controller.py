@@ -10,9 +10,9 @@ import jwt
 import uuid
 from datetime import datetime,timedelta
 from supabase import Client,create_client
+import random
 from src.utils.settings import settings
 password_hash=PasswordHash.recommended()
-
 supabase: Client=create_client(settings.supabase_url,settings.supabase_key)
 
 
@@ -197,3 +197,14 @@ def update_profile(bio: str | None, file: UploadFile | None, user: musicians, db
     return profile_out(user, p)
 
 
+#recommended profiles
+def get_profiles(user:musicians,db:Session):
+    users=db.query(musicians).all()
+    users_list=[]
+    for person in users:
+        if user.musician_id==person.musician_id:
+            continue
+        profile=db.query(profile_info).filter(profile_info.musician_id==person.musician_id).first()
+        users_list.append({"name":person.name,"profile_pic_url":pic_url(profile.profile_pic_path) if profile else None,"musician_id":person.musician_id})
+    random.shuffle(users_list)
+    return users_list[:10]

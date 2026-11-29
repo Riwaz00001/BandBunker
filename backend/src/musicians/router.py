@@ -1,13 +1,13 @@
 from fastapi import APIRouter,Depends, status,File, UploadFile,Form
 from sqlalchemy.orm import Session
-from src.musicians.dtos import registration_info,registration_response,login_info,post_response,profile_response,public_profile_response
+from src.musicians.dtos import registration_info,registration_response,login_info,post_response,profile_response,public_profile_response,suggested_musician
 from src.musicians.models import musicians,posts,profile_info
 from src.utils.db import get_db
 from src.room_owner.controller import create_booking
 from src.room_owner.models import Room, Booking
 from src.room_owner.dtos import BookingCreateRequest, BookingResponse
 from src.utils.auth import authenticated_musician
-from src.musicians.controller import register_musician,login_musician,create_post,get_my_posts,get_all_posts,get_my_profile,update_profile,get_profile_by_id
+from src.musicians.controller import register_musician,login_musician,create_post,get_my_posts,get_all_posts,get_my_profile,update_profile,get_profile_by_id,get_profiles
 
 musicians_router=APIRouter(prefix="/musician")
 
@@ -49,3 +49,8 @@ def edit_profile(bio:str|None=Form(None),file:UploadFile|None=File(None),user:mu
 @musicians_router.get("/profile/{musician_id}",response_model=public_profile_response,dependencies=[Depends(authenticated_musician)])
 def view_profile(musician_id:int, db:Session=Depends(get_db)):
     return get_profile_by_id(musician_id,db)
+
+#Musicians for you
+@musicians_router.get("/suggested_musicians",response_model=list[suggested_musician],status_code=status.HTTP_200_OK)
+def get_random_musician(user:musicians=Depends(authenticated_musician),db:Session=Depends(get_db)):
+    return get_profiles(user,db)
