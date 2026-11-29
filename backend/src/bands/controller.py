@@ -58,6 +58,17 @@ def get_suggested_bands(user:musicians,db:Session):
     random.shuffle(result)
     return result[:10]
 
+def search_bands(query: str, user: musicians, db: Session):
+    term = f"%{query.strip()}%"
+    rows = (
+        db.query(bands)
+        .filter(bands.band_name.ilike(term))
+        .order_by(bands.band_name.asc())
+        .all()
+    )
+    return [band_out(b) for b in rows]
+
+
 def member_out(m: musicians, p: profile_info | None, role: str) -> dict:
     return {
         "musician_id": m.musician_id,

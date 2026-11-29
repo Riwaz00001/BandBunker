@@ -53,6 +53,7 @@ class _HomePageState extends State<HomePage> {
 
   List<Map<String, dynamic>> _searchResults = [];
   bool _searchLoading = false;
+  int _searchRequestId = 0;
 
   @override
   void initState() {
@@ -98,18 +99,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _searchMusicians(String query) async {
+    final requestId = ++_searchRequestId;
     if (query.trim().isEmpty) {
-      if (mounted) setState(() => _searchResults = []);
+      if (mounted) setState(() {
+        _searchResults = [];
+        _searchLoading = false;
+      });
       return;
     }
     setState(() => _searchLoading = true);
     try {
       final results = await MusicianClient.instance.searchMusicians(query.trim());
-      if (mounted) setState(() => _searchResults = results);
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = results);
     } catch (_) {
-      if (mounted) setState(() => _searchResults = []);
+      if (mounted && requestId == _searchRequestId) setState(() => _searchResults = []);
     } finally {
-      if (mounted) setState(() => _searchLoading = false);
+      if (mounted && requestId == _searchRequestId) setState(() => _searchLoading = false);
     }
   }
 
@@ -346,23 +351,28 @@ class _HomePageState extends State<HomePage> {
 
         const SizedBox(height: 25),
 
-        // Search Results
+        // Search Results (single match)
         if (_searchLoading)
           const Center(child: CircularProgressIndicator(color: orange))
         else if (_searchResults.isNotEmpty)
-          ..._searchResults.map((m) {
+          ..._searchResults.take(1).map((m) {
             final id = m['musician_id'] is int ? m['musician_id'] as int : int.tryParse(m['musician_id'].toString()) ?? 0;
             final name = m['name']?.toString() ?? '';
             final pic = m['profile_pic_url']?.toString();
+            final cardWidth = MediaQuery.of(context).size.width - 44;
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: RecommendedMusicianCard(
-                musicianId: id,
-                name: name,
-                profilePicUrl: pic,
-                onProfileTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ProfilePage(musicianId: id)),
+              child: SizedBox(
+                width: cardWidth,
+                child: RecommendedMusicianCard(
+                  musicianId: id,
+                  name: name,
+                  profilePicUrl: pic,
+                  width: cardWidth,
+                  onProfileTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ProfilePage(musicianId: id)),
+                  ),
                 ),
               ),
             );
@@ -378,7 +388,7 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 170,
+          height: 200,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -428,11 +438,8 @@ class _HomePageState extends State<HomePage> {
             child: Text('No posts yet', style: TextStyle(color: secondaryText, fontSize: 14)),
           )
         else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _feed.length,
-            itemBuilder: (context, i) {
+          Column(
+            children: List.generate(_feed.length, (i) {
               final item = _feed[i];
               return Column(
                 children: [
@@ -441,7 +448,7 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 16),
                 ],
               );
-            },
+            }),
           ),
       ],
     );

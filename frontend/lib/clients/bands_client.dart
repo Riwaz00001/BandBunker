@@ -267,6 +267,16 @@ class BandsClient {
     }
   }
 
+  Future<List<Band>> searchBands(String query) async {
+    try {
+      final response = await _dio.get('/bands/search', queryParameters: {'query': query});
+      final list = response.data as List;
+      return list.map((e) => Band.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
   Future<List<Band>> getMyBands() async {
     try {
       final response = await _dio.get('/bands/mine');
