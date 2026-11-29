@@ -78,6 +78,16 @@ class OwnerClient {
     }
   }
 
+  Future<List<Room>> searchRooms(String query) async {
+    try {
+      final response = await _dio.get('/rooms/search', queryParameters: {'query': query});
+      final list = response.data as List;
+      return list.map((e) => Room.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
   Future<Room> createRoom(String roomType, String price, List<String> selectedSlots) async {
     try {
       final response = await _dio.post('/owner/rooms', data: {

@@ -533,11 +533,12 @@ class _BandsPageState extends State<BandsPage> {
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(vertical: 4),
           itemCount: _joinedBands.length,
-          itemBuilder: (context, index) {
+            itemBuilder: (context, index) {
             final band = _joinedBands[index];
             return BandCard(
               band: band,
               isOwner: false,
+              isMember: true,
             );
           },
         ),

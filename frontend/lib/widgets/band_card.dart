@@ -11,11 +11,13 @@ const Color _kDarkGrey = Color(0xFF303039);
 class BandCard extends StatelessWidget {
   final Band band;
   final bool isOwner;
+  final bool isMember;
 
   const BandCard({
     super.key,
     required this.band,
-    required this.isOwner,
+    this.isOwner = false,
+    this.isMember = false,
   });
 
   @override
@@ -99,21 +101,22 @@ class BandCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isOwner ? _kOrange.withValues(alpha: 0.2) : Colors.green.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  isOwner ? 'Owner' : 'Member',
-                  style: TextStyle(
-                    color: isOwner ? _kOrange : Colors.green,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+              if (isOwner || isMember)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isOwner ? _kOrange.withValues(alpha: 0.2) : Colors.green.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isOwner ? 'Owner' : 'Member',
+                    style: TextStyle(
+                      color: isOwner ? _kOrange : Colors.green,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

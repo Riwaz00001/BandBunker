@@ -2,7 +2,7 @@ from fastapi import APIRouter,Depends, status, HTTPException
 from sqlalchemy.orm import Session
 from src.room_owner.dtos import registration_info,registration_response,login_info,RoomCreateRequest,RoomResponse,BookingCreateRequest,BookingResponse
 from src.utils.db import get_db
-from src.room_owner.controller import register_owner,login_owner,create_room,list_rooms,list_owner_rooms,create_booking,list_owner_bookings,update_booking_status,list_musician_bookings
+from src.room_owner.controller import register_owner,login_owner,create_room,list_rooms,list_owner_rooms,create_booking,list_owner_bookings,update_booking_status,list_musician_bookings,search_rooms
 from src.utils.auth import authenticated_owner,authenticated_musician
 from src.room_owner.models import Room,Booking
 from src.bands.models import bands, band_members
@@ -49,6 +49,11 @@ def update_booking(booking_id:int,status:str,owner=Depends(authenticated_owner),
 @rooms_router.get("",response_model=list[RoomResponse])
 def all_rooms(db:Session=Depends(get_db)):
     rooms=list_rooms(db)
+    return [RoomResponse(room_id=r.room_id,owner_id=r.owner_id,name=r.name,location=r.location,room_type=r.room_type,price=r.price,time_slots=r.time_slots) for r in rooms]
+
+@rooms_router.get("/search",response_model=list[RoomResponse])
+def search_rooms_route(query: str, db: Session = Depends(get_db)):
+    rooms = search_rooms(query, db)
     return [RoomResponse(room_id=r.room_id,owner_id=r.owner_id,name=r.name,location=r.location,room_type=r.room_type,price=r.price,time_slots=r.time_slots) for r in rooms]
 
 @bookings_router.get("/mine",response_model=list[BookingResponse])
