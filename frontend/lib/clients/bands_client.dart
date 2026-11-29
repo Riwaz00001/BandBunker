@@ -287,9 +287,10 @@ class BandsClient {
     }
   }
 
-  Future<void> sendInvite(int musicianId) async {
+  Future<Band> sendInvite(int musicianId) async {
     try {
-      await _dio.post('/bands/invite/$musicianId');
+      final response = await _dio.post('/bands/invite/$musicianId');
+      return Band.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _mapDioError(e);
     }
