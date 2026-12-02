@@ -262,13 +262,13 @@ class MusicianClient {
         }
 
         return ApiException(
-          'You have entered wrong email or password',
+          'Invalid Credentials. Please try again',
           statusCode: statusCode,
         );
 
       case DioExceptionType.connectionError:
         return const ApiException(
-          'Cannot reach the server. Make sure the backend is running.',
+          'Cannot reach the server.',
         );
 
       case DioExceptionType.badCertificate:
@@ -279,7 +279,7 @@ class MusicianClient {
 
       case DioExceptionType.unknown:
         return const ApiException(
-          'Cannot reach the server. Make sure the backend is running.',
+          'Cannot reach the server.',
         );
     }
   }

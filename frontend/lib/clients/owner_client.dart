@@ -169,13 +169,13 @@ class OwnerClient {
         }
 
         return ApiException(
-          'Unable to complete registration. Please try again.',
+          'Invalid Credentials. Please try again.',
           statusCode: statusCode,
         );
 
       case DioExceptionType.connectionError:
         return const ApiException(
-          'Cannot reach the server. Make sure the backend is running.',
+          'Cannot reach the server.',
         );
 
       case DioExceptionType.badCertificate:
@@ -186,7 +186,7 @@ class OwnerClient {
 
       case DioExceptionType.unknown:
         return const ApiException(
-          'Cannot reach the server. Make sure the backend is running.',
+          'Cannot reach the server.',
         );
     }
   }

@@ -159,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
             }
 
             if (isPassword && value.length < 8) {
-              return 'Password must contain at least 8 characters';
+              return '';
             }
 
             return null;

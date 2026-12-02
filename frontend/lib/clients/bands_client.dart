@@ -409,7 +409,7 @@ class BandsClient {
 
       case DioExceptionType.connectionError:
         return const ApiException(
-          'Cannot reach the server. Make sure the backend is running.',
+          'Cannot reach the server.',
         );
 
       case DioExceptionType.badCertificate:
@@ -420,7 +420,7 @@ class BandsClient {
 
       case DioExceptionType.unknown:
         return const ApiException(
-          'Cannot reach the server. Make sure the backend is running.',
+          'Cannot reach the server.',
         );
     }
   }
