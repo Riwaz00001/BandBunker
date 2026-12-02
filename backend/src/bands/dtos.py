@@ -53,3 +53,15 @@ class band_post_response(BaseModel):
     media_type: str
     media_url: str
     created_at: datetime
+
+class message_create(BaseModel):
+    content: str
+
+class message_response(BaseModel):
+    message_id: int
+    band_id: int
+    sender_id: int
+    sender_name: str
+    sender_profile_pic_url: str | None
+    content: str
+    created_at: datetime

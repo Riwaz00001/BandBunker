@@ -1,11 +1,14 @@
-from fastapi import File,UploadFile,HTTPException,status
+from fastapi import File,UploadFile,HTTPException,status,WebSocket
 from sqlalchemy.orm import Session
 from supabase import Client ,create_client
 from src.utils.settings import settings
-from src.bands.models import bands,band_members,band_invites,band_post,band_join_requests
+from src.bands.models import bands,band_members,band_invites,band_post,band_join_requests,messages
 from src.musicians.models import musicians,profile_info
 import uuid 
 import random 
+from datetime import timezone, timedelta
+
+NEPAL_TZ = timezone(timedelta(hours=5, minutes=45))
 supabase: Client=create_client(settings.supabase_url,settings.supabase_key)
 PIC_TYPES={"image/jpeg","image/png","image/webp"}
 MAX_PIC=1*1024*1024
@@ -432,3 +435,72 @@ def get_all_band_posts(db: Session):
         .all()
     )
     return [band_post_out(p, b) for p, b in rows]
+
+def create_message(band_id: int, content: str, sender: musicians, db: Session):
+    if not content.strip():
+        raise HTTPException(400, "Message cannot be empty")
+    # Check if band exists
+    band = db.get(bands, band_id)
+    if not band:
+        raise HTTPException(404, "Band not found")
+    # Check if sender is a member of the band
+    member = db.query(band_members).filter(
+        band_members.band_id == band_id,
+        band_members.musician_id == sender.musician_id
+    ).first()
+    if not member:
+        raise HTTPException(403, "You are not a member of this band")
+    msg = messages(band_id=band_id, sender_id=sender.musician_id, content=content.strip())
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+    return msg
+
+def get_band_messages(band_id: int, db: Session):
+    band = db.get(bands, band_id)
+    if not band:
+        raise HTTPException(404, "Band not found")
+    rows = (
+        db.query(messages, musicians)
+        .join(musicians, musicians.musician_id == messages.sender_id)
+        .filter(messages.band_id == band_id)
+        .order_by(messages.created_at.asc())
+        .all()
+    )
+    result = []
+    for msg, musician in rows:
+        prof = db.query(profile_info).filter(profile_info.musician_id == musician.musician_id).first()
+        created_nepal = msg.created_at.astimezone(NEPAL_TZ)
+        result.append({
+            "message_id": msg.message_id,
+            "band_id": msg.band_id,
+            "sender_id": musician.musician_id,
+            "sender_name": musician.name,
+            "sender_profile_pic_url": pic_url(prof.profile_pic_path) if prof else None,
+            "content": msg.content,
+            "created_at": created_nepal.isoformat(),
+        })
+    return result
+
+# WebSocket connection manager
+from typing import Dict
+from fastapi import WebSocket
+
+active_connections: Dict[int, list[WebSocket]] = {}
+
+def websocket_connect(band_id: int, websocket: WebSocket):
+    if band_id not in active_connections:
+        active_connections[band_id] = []
+    active_connections[band_id].append(websocket)
+
+def websocket_disconnect(band_id: int, websocket: WebSocket):
+    if band_id in active_connections:
+        active_connections[band_id] = [ws for ws in active_connections[band_id] if ws != websocket]
+
+async def websocket_broadcast(band_id: int, message: dict):
+    if band_id in active_connections:
+        for ws in active_connections[band_id]:
+            try:
+                await ws.send_json(message)
+            except Exception:
+                pass
