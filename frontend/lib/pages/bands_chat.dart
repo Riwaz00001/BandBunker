@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:frontend/clients/bands_client.dart';
+import 'package:frontend/helpers/alert_helper.dart';
 import 'package:frontend/models/message_models.dart';
+import 'package:frontend/services/chat_notification_service.dart';
 import 'package:frontend/services/token_storage.dart';
 import 'package:frontend/widgets/message_card.dart';
 
@@ -39,6 +43,7 @@ class _BandsChatPageState extends State<BandsChatPage> {
   bool _loading = true;
   bool _isConnected = false;
   bool _sending = false;
+  StreamSubscription<ChatNotification>? _notificationSub;
 
   @override
   void initState() {
@@ -50,6 +55,7 @@ class _BandsChatPageState extends State<BandsChatPage> {
     await _loadCurrentUserId();
     await _fetchMessages();
     await _connectWebSocket();
+    _notificationSub = ChatNotificationService.instance.onNewMessage.listen(_handleChatNotification);
     if (mounted) setState(() => _loading = false);
   }
 
@@ -84,16 +90,17 @@ class _BandsChatPageState extends State<BandsChatPage> {
         + '/bands/${widget.bandId}/chat?token=$token';
 
     try {
-      _channel = IOWebSocketChannel.connect(
-        Uri.parse(wsUrl),
-      );
+      final channel = IOWebSocketChannel.connect(Uri.parse(wsUrl));
+      _channel = channel;
 
-      _channel!.stream.listen(
+      channel.stream.listen(
         (data) {
           final json = jsonDecode(data) as Map<String, dynamic>;
           if (json['error'] != null) return;
+          final msg = MessageResponse.fromJson(json);
+          if (!mounted) return;
           setState(() {
-            _messages.add(MessageResponse.fromJson(json).toChatMessage());
+            _messages.add(msg.toChatMessage());
             _scrollToBottom();
           });
         },
@@ -111,6 +118,18 @@ class _BandsChatPageState extends State<BandsChatPage> {
     } catch (e) {
       debugPrint('WebSocket connection failed: $e');
       if (mounted) setState(() => _isConnected = false);
+    }
+  }
+
+  void _handleChatNotification(ChatNotification notif) {
+    if (!mounted) return;
+    if (notif.bandId == widget.bandId) {
+      // Same band - already handled via local WebSocket listener
+      return;
+    }
+    // Different band - show notification via AlertHelper
+    if (notif.senderId != _currentUserId) {
+      AlertHelper.success(context, 'New message from ${notif.senderName} in ${notif.bandName}');
     }
   }
 
@@ -144,6 +163,7 @@ class _BandsChatPageState extends State<BandsChatPage> {
 
   @override
   void dispose() {
+    _notificationSub?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     _channel?.sink.close();
