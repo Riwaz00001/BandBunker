@@ -35,6 +35,7 @@ class _BandProfilePageState extends State<BandProfilePage> {
   List<BandPost> _posts = [];
   bool _loading = true;
   bool _isOwner = false;
+  bool _isMember = false;
 
   @override
   void initState() {
@@ -57,6 +58,7 @@ class _BandProfilePageState extends State<BandProfilePage> {
         
         // Check if current user is the band owner
         final myId = await TokenStorage.getMusicianId();
+        final isMember = myId != null && membersResponse.members.any((m) => m.musicianId == myId);
         final isOwner = myId != null && membersResponse.members.any((m) => m.musicianId == myId && m.role == 'owner');
         
         setState(() {
@@ -64,6 +66,7 @@ class _BandProfilePageState extends State<BandProfilePage> {
           _membersResponse = membersResponse;
           _posts = posts;
           _isOwner = isOwner;
+          _isMember = isMember;
           _loading = false;
         });
       }
@@ -266,11 +269,12 @@ class _BandProfilePageState extends State<BandProfilePage> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.message, color: orange, size: 22),
-                    onPressed: _navigateToChat,
-                    tooltip: 'Band Chat',
-                  ),
+                  if (_isMember)
+                    IconButton(
+                      icon: const Icon(Icons.message, color: orange, size: 22),
+                      onPressed: _navigateToChat,
+                      tooltip: 'Band Chat',
+                    ),
                 ],
               ),
               const SizedBox(height: 20),
