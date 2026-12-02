@@ -4,7 +4,9 @@ from src.bands.dtos import band_response,band_members_response,invite_response,b
 from src.bands.models import bands,band_members,band_invites
 from src.utils.db import get_db
 from src.utils.auth import authenticated_musician
+from src.utils.settings import settings
 from src.musicians.models import musicians
+import jwt
 from src.bands.controller import make_band,update_band,get_my_band,get_band_by_id,get_band_members,get_my_bands,get_invites,reject_invite,send_invite,accept_invite,create_band_post,get_band_posts,get_all_band_posts,create_join_request,get_join_requests,accept_join_request,reject_join_request,get_suggested_bands,search_bands,create_message,get_band_messages,websocket_connect,websocket_disconnect,websocket_broadcast,active_connections
 bands_router=APIRouter(prefix="/bands")
 
@@ -93,7 +95,22 @@ def list_band_messages(band_id: int, db: Session = Depends(get_db), user: musici
     return get_band_messages(band_id, db)
 
 @bands_router.websocket("/{band_id}/chat")
-async def band_chat_websocket(websocket: WebSocket, band_id: int, db: Session = Depends(get_db), user: musicians = Depends(authenticated_musician)):
+async def band_chat_websocket(websocket: WebSocket, band_id: int, db: Session = Depends(get_db)):
+    token = websocket.query_params.get("token")
+    if not token:
+        await websocket.close(code=4001, reason="Missing token")
+        return
+    try:
+        data = jwt.decode(token, settings.SECRET_KEY, settings.ALGORITHM)
+        user_id = data.get("user_id")
+        user = db.query(musicians).filter(musicians.musician_id == user_id).first()
+        if not user:
+            await websocket.close(code=4003, reason="Invalid user")
+            return
+    except jwt.InvalidTokenError:
+        await websocket.close(code=4002, reason="Invalid token")
+        return
+
     await websocket.accept()
     websocket_connect(band_id, websocket)
     try:

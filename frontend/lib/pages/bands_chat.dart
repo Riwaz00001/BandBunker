@@ -81,14 +81,11 @@ class _BandsChatPageState extends State<BandsChatPage> {
       defaultValue: 'https://bandbunker.onrender.com/',
     );
     final wsUrl = baseUrl.replaceFirst('https://', 'wss://').replaceAll(RegExp(r'/+$'), '')
-        + '/bands/${widget.bandId}/chat';
+        + '/bands/${widget.bandId}/chat?token=$token';
 
     try {
       _channel = IOWebSocketChannel.connect(
         Uri.parse(wsUrl),
-        headers: {
-          'Authorization': 'Bearer $token',
-        },
       );
 
       _channel!.stream.listen(
@@ -260,7 +257,6 @@ class _BandsChatPageState extends State<BandsChatPage> {
                                 )
                               : const Icon(Icons.send, color: Colors.white, size: 20),
                           onPressed: _sendMessage,
-                          constraints: const BoxConstraints(),
                           padding: const EdgeInsets.all(8),
                         ),
                       ),
