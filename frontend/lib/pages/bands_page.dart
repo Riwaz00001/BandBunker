@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/pages/create_band.dart';
 import 'package:frontend/pages/invites_page.dart';
 import 'package:frontend/pages/band_profile_page.dart';
+import 'package:frontend/pages/chats.dart';
 import 'package:frontend/widgets/band_card.dart';
 import 'package:frontend/widgets/band_post_card.dart';
 import 'package:frontend/models/band_models.dart';
@@ -518,13 +519,29 @@ class _BandsPageState extends State<BandsPage> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text(
-            'Joined Bands',
-            style: TextStyle(
-              color: secondaryText,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Joined Bands',
+                  style: TextStyle(
+                    color: secondaryText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.message, color: orange, size: 26),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ChatsPage()),
+                  );
+                },
+                tooltip: 'Band Chats',
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
