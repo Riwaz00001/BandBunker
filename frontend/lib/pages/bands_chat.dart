@@ -263,6 +263,7 @@ class _BandsChatPageState extends State<BandsChatPage> {
                     ],
                   ),
                 ),
+                SizedBox(height: 50,)
               ],
             ),
     );
