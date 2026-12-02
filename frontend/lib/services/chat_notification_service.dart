@@ -79,6 +79,16 @@ class ChatNotificationService {
     } catch (_) {}
   }
 
+  bool isConnected(int bandId) => _channels.containsKey(bandId);
+
+  Future<void> sendMessage(int bandId, String content) async {
+    final channel = _channels[bandId];
+    if (channel == null) {
+      throw Exception('Not connected to band $bandId');
+    }
+    channel.sink.add(jsonEncode({'content': content}));
+  }
+
   Future<void> dispose() async {
     for (final channel in _channels.values) {
       try {

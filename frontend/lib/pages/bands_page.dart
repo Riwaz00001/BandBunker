@@ -109,6 +109,9 @@ class _BandsPageState extends State<BandsPage> {
       setState(() {
         myBands = bands;
       });
+      for (final band in bands) {
+        ChatNotificationService.instance.connectToBand(band.bandId, band.bandName);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

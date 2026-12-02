@@ -41,6 +41,9 @@ class _ChatsPageState extends State<ChatsPage> {
           _bands = bands;
           _loading = false;
         });
+        for (final band in bands) {
+          ChatNotificationService.instance.connectToBand(band.bandId, band.bandName);
+        }
       }
     } catch (_) {
       if (mounted) {

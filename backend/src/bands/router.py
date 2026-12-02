@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends,status,File,UploadFile,Form,WebSocket
 from sqlalchemy.orm import Session
 from src.bands.dtos import band_response,band_members_response,invite_response,band_post_response,join_request_response,suggested_band,message_response
 from src.bands.models import bands,band_members,band_invites
-from src.utils.db import get_db
+from src.utils.db import get_db, LocalSession
 from src.utils.auth import authenticated_musician
 from src.utils.settings import settings
 from src.musicians.models import musicians
@@ -95,7 +95,7 @@ def list_band_messages(band_id: int, db: Session = Depends(get_db), user: musici
     return get_band_messages(band_id, db)
 
 @bands_router.websocket("/{band_id}/chat")
-async def band_chat_websocket(websocket: WebSocket, band_id: int, db: Session = Depends(get_db)):
+async def band_chat_websocket(websocket: WebSocket, band_id: int):
     token = websocket.query_params.get("token")
     if not token:
         await websocket.close(code=4001, reason="Missing token")
@@ -103,10 +103,14 @@ async def band_chat_websocket(websocket: WebSocket, band_id: int, db: Session = 
     try:
         data = jwt.decode(token, settings.SECRET_KEY, settings.ALGORITHM)
         user_id = data.get("user_id")
-        user = db.query(musicians).filter(musicians.musician_id == user_id).first()
-        if not user:
-            await websocket.close(code=4003, reason="Invalid user")
-            return
+        db_auth = LocalSession()
+        try:
+            user = db_auth.query(musicians).filter(musicians.musician_id == user_id).first()
+            if not user:
+                await websocket.close(code=4003, reason="Invalid user")
+                return
+        finally:
+            db_auth.close()
     except jwt.InvalidTokenError:
         await websocket.close(code=4002, reason="Invalid token")
         return
@@ -119,18 +123,22 @@ async def band_chat_websocket(websocket: WebSocket, band_id: int, db: Session = 
             content = data.get("content", "")
             if content and content.strip():
                 try:
-                    msg = create_message(band_id, content, user, db)
-                    # Broadcast the new message to all band connections
-                    message_data = {
-                        "message_id": msg.message_id,
-                        "band_id": msg.band_id,
-                        "sender_id": user.musician_id,
-                        "sender_name": user.name,
-                        "sender_profile_pic_url": None,
-                        "content": msg.content,
-                        "created_at": str(msg.created_at),
-                    }
-                    await websocket_broadcast(band_id, message_data)
+                    db_msg = LocalSession()
+                    try:
+                        msg = create_message(band_id, content, user, db_msg)
+                        # Broadcast the new message to all band connections
+                        message_data = {
+                            "message_id": msg.message_id,
+                            "band_id": msg.band_id,
+                            "sender_id": user.musician_id,
+                            "sender_name": user.name,
+                            "sender_profile_pic_url": None,
+                            "content": msg.content,
+                            "created_at": str(msg.created_at),
+                        }
+                        await websocket_broadcast(band_id, message_data)
+                    finally:
+                        db_msg.close()
                 except Exception as e:
                     print(f"Error creating message: {e}")
                     await websocket.send_json({"error": "Failed to send message"})
