@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/pages/create_band.dart';
@@ -10,6 +12,7 @@ import 'package:frontend/widgets/band_post_card.dart';
 import 'package:frontend/models/band_models.dart';
 import 'package:frontend/clients/bands_client.dart';
 import 'package:frontend/clients/musician_client.dart';
+import 'package:frontend/services/chat_notification_service.dart';
 import 'package:frontend/services/token_storage.dart';
 import 'package:frontend/helpers/alert_helper.dart';
 
@@ -42,12 +45,16 @@ class _BandsPageState extends State<BandsPage> {
   int _inviteCount = 0;
   String? _profilePicUrl;
   bool _profileLoading = false;
+  int? _currentUserId;
+  StreamSubscription<ChatNotification>? _notificationSub;
 
   @override
   void initState() {
     super.initState();
     _loadData();
     _loadProfilePic();
+    _loadCurrentUserId();
+    _notificationSub = ChatNotificationService.instance.onNewMessage.listen(_handleChatNotification);
   }
 
   Future<void> _loadProfilePic() async {
@@ -82,6 +89,17 @@ class _BandsPageState extends State<BandsPage> {
   Future<void> _loadMyMusicianId() async {
     final id = await TokenStorage.getMusicianId();
     if (mounted) setState(() => myMusicianId = id);
+  }
+
+  Future<void> _loadCurrentUserId() async {
+    final id = await TokenStorage.getMusicianId();
+    if (mounted) setState(() => _currentUserId = id);
+  }
+
+  void _handleChatNotification(ChatNotification notif) {
+    if (!mounted) return;
+    if (notif.senderId == _currentUserId) return;
+    AlertHelper.success(context, 'New message from ${notif.senderName} in ${notif.bandName}');
   }
 
   Future<void> _loadMyBands() async {
@@ -151,6 +169,7 @@ class _BandsPageState extends State<BandsPage> {
 
   @override
   void dispose() {
+    _notificationSub?.cancel();
     searchController.dispose();
     super.dispose();
   }
