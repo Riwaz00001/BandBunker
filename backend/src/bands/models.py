@@ -37,3 +37,11 @@ class band_post(Base):
     file_path=Column(String,nullable=False)
     media_type=Column(String,nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+class messages(Base):
+    __tablename__="messages"
+    message_id=Column(Integer,primary_key=True)
+    band_id=Column(Integer,ForeignKey("bands.band_id",ondelete="CASCADE"),nullable=False,index=True)
+    sender_id=Column(Integer,ForeignKey("musicians.musician_id",ondelete="CASCADE"),nullable=False,index=True)
+    content=Column(String,nullable=False)
+    created_at=Column(DateTime(timezone=True),server_default=func.now(),index=True)

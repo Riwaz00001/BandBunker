@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import '../models/band_models.dart';
 import '../models/join_request.dart';
+import '../models/message_models.dart';
 import '../services/token_storage.dart';
 import '../utils/compression_helper.dart';
 import 'musician_client.dart';
@@ -218,6 +219,16 @@ class BandsClient {
       final response = await _dio.get('/bands/$bandId/posts');
       final list = response.data as List;
       return list.map((e) => BandPost.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  Future<List<MessageResponse>> getBandMessages(int bandId) async {
+    try {
+      final response = await _dio.get('/bands/$bandId/messages');
+      final list = response.data as List;
+      return list.map((e) => MessageResponse.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throw _mapDioError(e);
     }

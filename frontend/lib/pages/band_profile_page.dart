@@ -9,6 +9,7 @@ import 'package:frontend/widgets/member_tile.dart';
 import 'package:frontend/pages/profile_page.dart';
 import 'package:frontend/pages/edit_band.dart';
 import 'package:frontend/pages/bands_posts.dart';
+import 'package:frontend/pages/bands_chat.dart';
 import 'package:frontend/widgets/band_post_card.dart';
 
 class BandProfilePage extends StatefulWidget {
@@ -94,6 +95,20 @@ class _BandProfilePageState extends State<BandProfilePage> {
     if (result == true && mounted) {
       _loadData();
     }
+  }
+
+  void _navigateToChat() {
+    if (_band == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BandsChatPage(
+          bandId: _band!.bandId,
+          bandName: _band!.bandName,
+          bandProfilePicUrl: _band!.profilePicUrl,
+        ),
+      ),
+    );
   }
 
   @override
@@ -237,17 +252,24 @@ class _BandProfilePageState extends State<BandProfilePage> {
               const SizedBox(height: 20),
 
               // Members
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.groups_outlined, color: orange),
-                  SizedBox(width: 9),
-                  Text(
-                    'Band Members',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                  const Icon(Icons.groups_outlined, color: orange),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'Band Members',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.message, color: orange, size: 22),
+                    onPressed: _navigateToChat,
+                    tooltip: 'Band Chat',
                   ),
                 ],
               ),

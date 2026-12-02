@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends,status,File,UploadFile,Form
+from fastapi import APIRouter, Depends,status,File,UploadFile,Form,WebSocket
 from sqlalchemy.orm import Session
-from src.bands.dtos import band_response,band_members_response,invite_response,band_post_response,join_request_response,suggested_band
+from src.bands.dtos import band_response,band_members_response,invite_response,band_post_response,join_request_response,suggested_band,message_response
 from src.bands.models import bands,band_members,band_invites
 from src.utils.db import get_db
 from src.utils.auth import authenticated_musician
 from src.musicians.models import musicians
-from src.bands.controller import make_band,update_band,get_my_band,get_band_by_id,get_band_members,get_my_bands,get_invites,reject_invite,send_invite,accept_invite,create_band_post,get_band_posts,get_all_band_posts,create_join_request,get_join_requests,accept_join_request,reject_join_request,get_suggested_bands,search_bands
+from src.bands.controller import make_band,update_band,get_my_band,get_band_by_id,get_band_members,get_my_bands,get_invites,reject_invite,send_invite,accept_invite,create_band_post,get_band_posts,get_all_band_posts,create_join_request,get_join_requests,accept_join_request,reject_join_request,get_suggested_bands,search_bands,create_message,get_band_messages,websocket_connect,websocket_disconnect,websocket_broadcast,active_connections
 bands_router=APIRouter(prefix="/bands")
 
 # Fixed paths MUST come before /{band_id}
@@ -87,3 +87,37 @@ def create_join_req(band_id: int, user: musicians = Depends(authenticated_musici
 @bands_router.get("/{band_id}/posts", response_model=list[band_post_response])
 def list_band_posts(band_id: int, db: Session = Depends(get_db), user: musicians = Depends(authenticated_musician)):
     return get_band_posts(band_id, db)
+
+@bands_router.get("/{band_id}/messages", response_model=list[message_response])
+def list_band_messages(band_id: int, db: Session = Depends(get_db), user: musicians = Depends(authenticated_musician)):
+    return get_band_messages(band_id, db)
+
+@bands_router.websocket("/{band_id}/chat")
+async def band_chat_websocket(websocket: WebSocket, band_id: int, db: Session = Depends(get_db), user: musicians = Depends(authenticated_musician)):
+    await websocket.accept()
+    websocket_connect(band_id, websocket)
+    try:
+        while True:
+            data = await websocket.receive_json()
+            content = data.get("content", "")
+            if content and content.strip():
+                try:
+                    msg = create_message(band_id, content, user, db)
+                    # Broadcast the new message to all band connections
+                    message_data = {
+                        "message_id": msg.message_id,
+                        "band_id": msg.band_id,
+                        "sender_id": user.musician_id,
+                        "sender_name": user.name,
+                        "sender_profile_pic_url": None,
+                        "content": msg.content,
+                        "created_at": str(msg.created_at),
+                    }
+                    await websocket_broadcast(band_id, message_data)
+                except Exception as e:
+                    print(f"Error creating message: {e}")
+                    await websocket.send_json({"error": "Failed to send message"})
+    except Exception as e:
+        print(f"WebSocket error: {e}")
+    finally:
+        websocket_disconnect(band_id, websocket)
