@@ -26,7 +26,9 @@ class _MessageCardState extends State<MessageCard> {
   bool _isOwnMessage() => widget.message.senderId == widget.currentUserId;
 
   String _formatTime(DateTime time) {
-    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    final utcTime = time.toUtc();
+    final nepalTime = utcTime.add(const Duration(hours: 5, minutes: 45));
+    return '${nepalTime.hour.toString().padLeft(2, '0')}:${nepalTime.minute.toString().padLeft(2, '0')}';
   }
 
   @override

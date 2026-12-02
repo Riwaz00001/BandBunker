@@ -6,6 +6,9 @@ from src.bands.models import bands,band_members,band_invites,band_post,band_join
 from src.musicians.models import musicians,profile_info
 import uuid 
 import random 
+from datetime import timezone, timedelta
+
+NEPAL_TZ = timezone(timedelta(hours=5, minutes=45))
 supabase: Client=create_client(settings.supabase_url,settings.supabase_key)
 PIC_TYPES={"image/jpeg","image/png","image/webp"}
 MAX_PIC=1*1024*1024
@@ -461,12 +464,13 @@ def get_band_messages(band_id: int, db: Session):
         db.query(messages, musicians)
         .join(musicians, musicians.musician_id == messages.sender_id)
         .filter(messages.band_id == band_id)
-        .order_by(messages.created_at.desc())
+        .order_by(messages.created_at.asc())
         .all()
     )
     result = []
     for msg, musician in rows:
         prof = db.query(profile_info).filter(profile_info.musician_id == musician.musician_id).first()
+        created_nepal = msg.created_at.astimezone(NEPAL_TZ)
         result.append({
             "message_id": msg.message_id,
             "band_id": msg.band_id,
@@ -474,7 +478,7 @@ def get_band_messages(band_id: int, db: Session):
             "sender_name": musician.name,
             "sender_profile_pic_url": pic_url(prof.profile_pic_path) if prof else None,
             "content": msg.content,
-            "created_at": msg.created_at,
+            "created_at": created_nepal.isoformat(),
         })
     return result
 
